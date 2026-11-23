@@ -1,56 +1,53 @@
-# Welcome to your Expo app 👋
+# Notty
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Notty est un carnet de notes intelligent multiplateforme construit avec Expo,
+React Native et Expo Router. Les notes sont stockées localement et peuvent être
+enrichies avec des actions IA en mode mock.
 
-## Get started
+## Fonctionnalités
 
-1. Install dependencies
+- liste, recherche, création, modification et suppression confirmée ;
+- navigation entre liste, détail et édition ;
+- persistance locale avec AsyncStorage ;
+- résumé et proposition de tags avec états de chargement/erreur ;
+- acceptation ou refus explicite des propositions IA ;
+- mode mock déterministe, utilisable sans clé API ni réseau.
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Démarrage
 
 ```bash
-npm run reset-project
+npm install
+npm run start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Raccourcis Expo :
 
-### Other setup steps
+```bash
+npm run android
+npm run ios
+npm run web
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Validation :
 
-## Learn more
+```bash
+npm run lint
+npx tsc --noEmit
+npx expo export --platform web
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Aperçu
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+![Liste des notes](assets/screenshots/01-list.png)
 
-## Join the community
+![Édition d'une note](assets/screenshots/02-edit.png)
 
-Join our community of developers creating universal apps.
+![Détail et actions IA](assets/screenshots/03-detail.png)
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Organisation
+
+- `src/app/` contient les routes Expo Router ;
+- `src/components/` contient les écrans et composants réutilisables ;
+- `src/services/` contient la persistance, les prompts et le service IA mock ;
+- `src/types/`, `src/utils/` et `src/context/` contiennent les contrats et la
+  logique partagée.

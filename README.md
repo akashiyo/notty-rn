@@ -2,88 +2,81 @@
 
 Notty est un carnet de notes intelligent multiplateforme construit avec Expo,
 React Native et Expo Router. Les notes sont stockées localement et peuvent être
-enrichies avec des actions IA (résumé et tags), en mode mock ou via une vraie API.
+enrichies par l'IA (résumé et tags).
 
 ## Fonctionnalités
 
-- liste, recherche, création, modification et suppression confirmée ;
-- navigation entre liste, détail et édition ;
-- persistance locale avec AsyncStorage ;
-- résumé et proposition de tags avec états de chargement/erreur ;
-- acceptation ou refus explicite des propositions IA : le résumé et les tags
-  acceptés s'affichent sur la note et dans la liste, un refus ne change rien ;
-- régénération automatique du résumé quand le contenu d'une note résumée est modifié ;
-- deux modes IA : mock (sans clé ni réseau) ou API (fournisseur compatible OpenAI).
+- **Notes** : liste, recherche (titre, contenu, tags), création, modification et
+  suppression confirmée. Les notes sont gardées dans un contexte React
+  (`NotesContext`) et persistées avec AsyncStorage.
+- **Résumé et tags IA** : depuis le détail d'une note, l'IA propose un résumé ou
+  des tags. La proposition s'affiche dans une carte avec « Accepter » ou
+  « Refuser ». Si elle est acceptée, elle est enregistrée dans les champs
+  `summary` et `tags` de la note, puis affichée sur la note et dans la liste. Si
+  elle est refusée, la note ne change pas.
+- **Résumé toujours à jour** : quand on modifie le contenu d'une note déjà
+  résumée, l'écran d'édition prévient que le résumé sera régénéré, puis le
+  régénère automatiquement à l'enregistrement.
+- **Deux modes IA** : un mock qui fonctionne hors ligne, ou une vraie IA appelée
+  via un proxy serveur qui garde la clé API secrète.
 
 ## Démarrage
 
 ```bash
 npm install
+cp .env.example .env.local   # puis choisir le mode IA (voir ci-dessous)
 npm run start
 ```
 
-Raccourcis Expo :
-
-```bash
-npm run android
-npm run ios
-npm run web
-```
-
-Validation :
-
-```bash
-npm run lint
-npx tsc --noEmit
-npx expo export --platform web
-```
+Validation : `npm run lint` et `npx tsc --noEmit`.
 
 ## Configuration de l'IA
 
-Le mode se choisit avec `EXPO_PUBLIC_AI_MODE` dans un fichier `.env.local` à la
-racine (jamais commité). Partez de l'exemple :
-
-```bash
-cp .env.example .env.local
-```
-
-Sans fichier `.env.local`, l'application démarre en mode **mock**.
-
-### Mode `mock` (par défaut)
+La configuration se fait dans `.env.local`, qui est ignoré par git. Sans ce
+fichier, l'app démarre en mode mock. Après une modification, il faut recharger
+complètement l'app.
 
 ```env
+# "mock" (par défaut) ou "api"
 EXPO_PUBLIC_AI_MODE=mock
-```
 
-Aucun réseau ni clé : les réponses sont simulées de façon déterministe et
-volontairement naïve, pour développer ou faire une démo hors ligne.
-
-- **Résumé** : les 35 premiers mots de la note (suivis de « … » si elle est plus longue).
-- **Tags** : les 5 premiers mots distincts d'au moins 5 caractères, en minuscules.
-
-L'écran de détail affiche « Mode démo (mock) » pour que ce soit clair.
-
-### Mode `api`
-
-```env
-EXPO_PUBLIC_AI_MODE=api
-EXPO_PUBLIC_AI_API_KEY=votre-cle
-EXPO_PUBLIC_AI_MODEL=openai/gpt-oss-20b
+# Mode "api" uniquement : variables lues par le serveur, jamais intégrées à l'app
+AI_API_KEY=votre-cle
+AI_MODEL=openai/gpt-oss-20b
 # Optionnel, défaut : https://api.groq.com/openai/v1
-EXPO_PUBLIC_AI_BASE_URL=
+AI_BASE_URL=
 ```
 
-Tout fournisseur exposant l'endpoint `POST /chat/completions` compatible OpenAI
-fonctionne (Groq par défaut, OpenAI, OpenRouter… via `EXPO_PUBLIC_AI_BASE_URL`).
-Les prompts sont dans `src/services/prompts.ts`.
+- **Mode `mock`** : sans réseau ni clé. Les réponses sont volontairement
+  naïves : le résumé reprend les 35 premiers mots de la note, et les tags sont
+  les 5 premiers mots distincts d'au moins 5 lettres. L'app affiche
+  « Mode démo (mock) ».
+- **Mode `api`** : un vrai modèle est appelé via le proxy. Tout fournisseur
+  compatible OpenAI (`/chat/completions`) fonctionne : Groq, OpenAI,
+  OpenRouter…
 
-Après une modification du `.env.local`, rechargez complètement l'application.
-Expo ne lit que `.env`, `.env.local`, `.env.development` et
-`.env.development.local`.
+## Le proxy IA
 
-> ⚠️ Les variables `EXPO_PUBLIC_*` sont intégrées en clair dans le bundle :
-> n'utilisez ce mode qu'en développement. En production, la clé doit rester côté
-> serveur (par exemple dans une route API Expo Router qui appelle le fournisseur).
+Expo intègre en clair dans l'app toutes les variables `EXPO_PUBLIC_*`. Une clé
+API placée dans l'app serait donc lisible par n'importe qui. L'app ne contient
+donc aucune clé : elle passe par une route API Expo Router, qui s'exécute côté
+serveur.
+
+```
+App  ── POST /api/ai { action, title, content } ──►  Route serveur  ── clé AI_API_KEY ──►  Fournisseur IA
+     ◄────────────── { value } ou { error } ───────                 ◄──── réponse ──────
+```
+
+- `src/services/ai.ts` (client) : en mode mock, il calcule la réponse
+  localement. En mode api, il fait `fetch("/api/ai")`.
+- `src/app/api/ai+api.ts` (route) : elle vérifie la requête (action connue, note
+  non vide et de taille limitée), puis renvoie le résultat ou un message d'erreur.
+- `src/server/aiProvider.ts` (serveur) : il construit le prompt
+  (`src/services/prompts.ts`), appelle le fournisseur avec la clé et
+  transforme la réponse en liste de tags.
+
+En développement, `npx expo start` sert à la fois l'app et la route. Sur
+téléphone, l'URL `/api/ai` est automatiquement redirigée vers le serveur de dev.
 
 ## Aperçu
 
@@ -95,8 +88,8 @@ Expo ne lit que `.env`, `.env.local`, `.env.development` et
 
 ## Organisation
 
-- `src/app/` contient les routes Expo Router ;
-- `src/components/` contient les écrans et composants réutilisables ;
-- `src/services/` contient la persistance, les prompts et le service IA (mock / API) ;
-- `src/types/`, `src/utils/` et `src/context/` contiennent les contrats et la
-  logique partagée.
+- `src/app/` : écrans Expo Router et route API (`api/ai+api.ts`) ;
+- `src/components/` : écrans et composants réutilisables ;
+- `src/services/` : persistance, prompts et service IA client ;
+- `src/server/` : code serveur uniquement (appel au fournisseur IA) ;
+- `src/types/`, `src/utils/`, `src/context/` : types, utilitaires et état partagé.

@@ -22,7 +22,8 @@ export default function HomeScreen() {
     return notes.filter(
       (note) =>
         note.title.toLowerCase().includes(normalized) ||
-        note.content.toLowerCase().includes(normalized),
+        note.content.toLowerCase().includes(normalized) ||
+        note.tags?.some((tag) => tag.toLowerCase().includes(normalized)),
     );
   }, [notes, query]);
 
@@ -67,6 +68,11 @@ export default function HomeScreen() {
                 <Text style={styles.excerpt} numberOfLines={2}>
                   {getExcerpt(item)}
                 </Text>
+                {item.tags?.length ? (
+                  <Text style={styles.tags} numberOfLines={1}>
+                    {item.tags.map((tag) => `#${tag}`).join("  ")}
+                  </Text>
+                ) : null}
               </Pressable>
             </Link>
           )}
@@ -99,6 +105,7 @@ const styles = StyleSheet.create({
   cardTitle: { color: "#16151d", flex: 1, fontSize: 18, fontWeight: "700" },
   date: { color: "#8c8c96", fontSize: 12 },
   excerpt: { color: "#666572", fontSize: 14, lineHeight: 21 },
+  tags: { color: "#4b3cc4", fontSize: 12, fontWeight: "700", marginTop: 10 },
   empty: { alignItems: "center", padding: 24 },
   emptyTitle: { color: "#16151d", fontSize: 20, fontWeight: "700", textAlign: "center" },
   emptyText: { color: "#666572", fontSize: 15, marginTop: 8, textAlign: "center" },

@@ -2,7 +2,7 @@ import { Link, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { runAiAction } from "../../services/ai";
+import { aiMode, runAiAction } from "../../services/ai";
 import { useNotes } from "../../context/NotesContext";
 import { AiAction, AiProposal } from "../../types/note";
 import { formatDate } from "../../utils/note";
@@ -56,11 +56,26 @@ export default function NoteDetailScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.date}>Modifiée le {formatDate(selectedNote.updatedAt)}</Text>
       <Text style={styles.title}>{selectedNote.title}</Text>
+      {selectedNote.tags?.length ? (
+        <View style={styles.tagList}>
+          {selectedNote.tags.map((tag) => (
+            <Text key={tag} style={styles.tag}>#{tag}</Text>
+          ))}
+        </View>
+      ) : null}
+      {selectedNote.summary ? (
+        <View style={styles.summary}>
+          <Text style={styles.summaryTitle}>Résumé IA</Text>
+          <Text style={styles.summaryText}>{selectedNote.summary}</Text>
+        </View>
+      ) : null}
       <Text style={styles.content}>{selectedNote.content || "Cette note est vide."}</Text>
-      {selectedNote.tags?.length ? <Text style={styles.tags}>{selectedNote.tags.map((tag) => `#${tag}`).join("  ")}</Text> : null}
 
       <View style={styles.actions}>
         <Text style={styles.sectionTitle}>Assistant IA</Text>
+        {aiMode === "mock" ? (
+          <Text style={styles.mockHint}>Mode démo (mock) : résultats simulés, sans vrai modèle.</Text>
+        ) : null}
         <View style={styles.actionRow}>
           <Pressable style={styles.actionButton} onPress={() => handleAiAction("summary")} disabled={busyAction !== null}>
             {busyAction === "summary" ? <ActivityIndicator color="#5b4bdb" /> : <Text style={styles.actionText}>Résumer</Text>}
@@ -77,7 +92,7 @@ export default function NoteDetailScreen() {
               const nextNote = {
                 ...selectedNote,
                 ...(proposal.action === "summary"
-                  ? { content: proposal.value }
+                  ? { summary: proposal.value }
                   : { tags: proposal.value }),
                 updatedAt: new Date().toISOString(),
               };
@@ -125,9 +140,14 @@ const styles = StyleSheet.create({
   date: { color: "#8c8c96", fontSize: 13, marginBottom: 12 },
   title: { color: "#16151d", fontSize: 30, fontWeight: "800", marginBottom: 20 },
   content: { color: "#33323d", fontSize: 17, lineHeight: 28, minHeight: 160 },
-  tags: { color: "#4b3cc4", fontSize: 14, fontWeight: "700", marginTop: 16 },
+  tagList: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16, marginTop: -8 },
+  tag: { backgroundColor: "#ebe9ff", borderRadius: 999, color: "#4b3cc4", fontSize: 13, fontWeight: "700", overflow: "hidden", paddingHorizontal: 10, paddingVertical: 4 },
+  summary: { backgroundColor: "#fff", borderColor: "#d8d1ff", borderLeftWidth: 4, borderRadius: 12, borderWidth: 1, marginBottom: 20, padding: 14 },
+  summaryTitle: { color: "#4b3cc4", fontSize: 12, fontWeight: "700", letterSpacing: 0.6, marginBottom: 6, textTransform: "uppercase" },
+  summaryText: { color: "#33323d", fontSize: 15, lineHeight: 22 },
   actions: { borderTopColor: "#e5e2ef", borderTopWidth: 1, marginTop: 24, paddingTop: 20 },
   sectionTitle: { color: "#16151d", fontSize: 18, fontWeight: "700", marginBottom: 12 },
+  mockHint: { color: "#8c8c96", fontSize: 13, marginBottom: 12, marginTop: -6 },
   actionRow: { flexDirection: "row", gap: 10 },
   actionButton: { alignItems: "center", backgroundColor: "#ebe9ff", borderRadius: 12, flex: 1, justifyContent: "center", minHeight: 46, padding: 10 },
   actionText: { color: "#4b3cc4", fontWeight: "700", textAlign: "center" },

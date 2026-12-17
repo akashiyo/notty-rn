@@ -1,8 +1,9 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput } from "react-native";
 
 import { useNotes } from "../context/NotesContext";
+import { runAiAction } from "../services/ai";
 import { Note } from "../types/note";
 
 export default function EditNoteScreen({ noteId }: { noteId?: string }) {
@@ -17,6 +18,8 @@ function EditNoteForm({ existingNote }: { existingNote?: Note }) {
   const [content, setContent] = useState(existingNote?.content ?? "");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const willRegenerateSummary =
+    Boolean(existingNote?.summary) && content.trim() !== existingNote?.content;
 
   async function handleSave() {
     if (!content.trim()) {
@@ -27,13 +30,31 @@ function EditNoteForm({ existingNote }: { existingNote?: Note }) {
     setError(null);
     try {
       if (existingNote) {
-        await updateNote({
+        const editedNote: Note = {
           ...existingNote,
           title: title.trim() || "Sans titre",
           content: content.trim(),
           updatedAt: new Date().toISOString(),
-        });
+        };
+        let summaryFailed = false;
+        if (willRegenerateSummary) {
+          // The accepted summary no longer matches the edited content: regenerate it.
+          try {
+            const proposal = await runAiAction(editedNote, "summary");
+            if (proposal.action === "summary") editedNote.summary = proposal.value;
+          } catch {
+            editedNote.summary = undefined;
+            summaryFailed = true;
+          }
+        }
+        await updateNote(editedNote);
         router.replace(`/note/${existingNote.id}`);
+        if (summaryFailed) {
+          Alert.alert(
+            "Résumé non régénéré",
+            "La note a été enregistrée, mais le résumé n'a pas pu être régénéré. Relancez « Résumer » depuis la note.",
+          );
+        }
       } else {
         const note = await addNote(title, content);
         router.replace(`/note/${note.id}`);
@@ -67,9 +88,21 @@ function EditNoteForm({ existingNote }: { existingNote?: Note }) {
         textAlignVertical="top"
         style={styles.contentInput}
       />
+      {willRegenerateSummary ? (
+        <Text style={styles.notice}>
+          Le contenu a changé : le résumé IA sera régénéré automatiquement à l&apos;enregistrement.
+        </Text>
+      ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Pressable style={styles.saveButton} onPress={handleSave} disabled={isSaving}>
-        {isSaving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Enregistrer</Text>}
+        {isSaving ? (
+          <>
+            <ActivityIndicator color="#fff" />
+            {willRegenerateSummary ? <Text style={styles.savingText}>Régénération du résumé…</Text> : null}
+          </>
+        ) : (
+          <Text style={styles.saveText}>Enregistrer</Text>
+        )}
       </Pressable>
     </ScrollView>
   );
@@ -81,6 +114,8 @@ const styles = StyleSheet.create({
   titleInput: { backgroundColor: "#fff", borderColor: "#e5e2ef", borderRadius: 14, borderWidth: 1, color: "#16151d", fontSize: 22, fontWeight: "700", padding: 15 },
   contentInput: { backgroundColor: "#fff", borderColor: "#e5e2ef", borderRadius: 14, borderWidth: 1, color: "#33323d", fontSize: 17, height: 260, lineHeight: 25, padding: 15 },
   error: { color: "#b42318", marginTop: 12 },
+  notice: { backgroundColor: "#ebe9ff", borderRadius: 10, color: "#4b3cc4", fontSize: 14, lineHeight: 20, marginTop: 12, padding: 12 },
+  savingText: { color: "#fff", fontSize: 13, marginTop: 6 },
   saveButton: { alignItems: "center", backgroundColor: "#5b4bdb", borderRadius: 14, marginTop: 24, padding: 16 },
   saveText: { color: "#fff", fontSize: 16, fontWeight: "700" },
 });

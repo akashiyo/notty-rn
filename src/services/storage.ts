@@ -13,6 +13,7 @@ function isNote(value: unknown): value is Note {
     typeof note.content === "string" &&
     typeof note.createdAt === "string" &&
     typeof note.updatedAt === "string" &&
+    (note.summary === undefined || typeof note.summary === "string") &&
     (note.tags === undefined ||
       (Array.isArray(note.tags) && note.tags.every((tag) => typeof tag === "string")))
   );

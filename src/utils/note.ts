@@ -20,6 +20,6 @@ export function formatDate(value: string): string {
 }
 
 export function getExcerpt(note: Note): string {
-  const content = note.content.trim();
+  const content = note.summary?.trim() || note.content.trim();
   return content.length > 120 ? `${content.slice(0, 120)}…` : content || "Note vide";
 }
